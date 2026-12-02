@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#167F7B">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Tickets coparentalité</title>
+<script>
+/* Ouverture directe si « Toujours ouvrir cette version » a été coché */
+(function(){try{var v=localStorage.getItem("copa-launch");if(v&&location.search.indexOf("choose")<0){var u={TEST:"test/app.html",PROD:"prod/app.html"}[v];if(u&&(v!=="PROD"||window.PROD_READY))location.replace(u)}}catch(e){}})();
+</script>
+<style>
+:root{--bg:#F4F8F8;--card:#FFFFFF;--fg:#14262A;--muted:#5A6D72;--line:#D3DFE0;--fill:#8FD8D3;--on:#0B3B3A}
+@media (prefers-color-scheme: dark){:root{--bg:#121B1D;--card:#172326;--fg:#E6EFEF;--muted:#9DB0B3;--line:#2B3B3D;--fill:#5DBDB6;--on:#082423}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px}
+main{width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:24px}
+p{margin:0;color:var(--muted);font-size:15px}
+button{font:inherit;font-weight:700;min-height:64px;border-radius:16px;border:0;cursor:pointer;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+button small{font-weight:400;font-size:13px}
+.prod{background:var(--fill);color:var(--on)}
+.test{background:#F2A33A;color:#2B1A00}
+button:disabled{opacity:.45;cursor:not-allowed}
+label{display:flex;gap:10px;align-items:center;font-size:15px}
+input{width:22px;height:22px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Tickets coparentalité</h1>
+  <p>Quelle version voulez-vous ouvrir ?</p>
+  <button class="prod" id="b-prod" disabled>Version production<small>bientôt disponible</small></button>
+  <button class="test" id="b-test">Version test<small>pour essayer les nouveautés, avec des données factices</small></button>
+  <label><input type="checkbox" id="always">Toujours ouvrir cette version (modifiable dans le profil)</label>
+</main>
+<script>
+var PROD_READY=false;
+function go(v,u){try{if(document.getElementById("always").checked)localStorage.setItem("copa-launch",v);else localStorage.removeItem("copa-launch")}catch(e){}location.href=u}
+document.getElementById("b-test").onclick=function(){go("TEST","test/app.html")};
+document.getElementById("b-prod").onclick=function(){if(PROD_READY)go("PROD","prod/app.html")};
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw-app.js").catch(function(){});
+</script>
+</body>
+</html>
