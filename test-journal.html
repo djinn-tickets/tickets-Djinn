@@ -82,8 +82,8 @@ details summary{cursor:pointer;font-weight:600}
 
   <section>
     <h2>4. Fichiers de l'autre parent</h2>
-    <p class="hint">À faire une seule fois : sélectionne ses deux fichiers (journal et photos) en même temps. Ensuite, « Lire » doit marcher sans resélectionner, même après avoir fermé la page.</p>
-    <button id="b-select" disabled class="ghost">Sélectionner ses fichiers (une fois)</button>
+    <p class="hint">À faire une seule fois : sélectionne ses deux fichiers (journal et photos), ensemble ou l'un après l'autre (sur GSM). Ensuite, « Lire » doit marcher sans resélectionner, même après avoir fermé la page.</p>
+    <div class="row"><button id="b-select" disabled class="ghost">Sélectionner ses fichiers (une fois)</button><button id="b-reset" disabled class="ghost">Vider la sélection</button></div>
     <div class="who" id="other">Aucun fichier sélectionné</div>
     <button id="b-readother" disabled>Lire ses fichiers</button>
   </section>
@@ -142,7 +142,7 @@ function refresh(){
   $("other").textContent=other.length?"Sélectionnés : "+other.map(f=>f.name).join(", "):"Aucun fichier sélectionné";
   $("b-pick").disabled=!token;
   ["b-event","b-photo","b-select"].forEach(id=>$(id).disabled=!token||!folder);
-  $("b-readother").disabled=!token||!other.length;
+  $("b-readother").disabled=!token||!other.length;$("b-reset").disabled=!other.length;
 }
 
 /* ---------- connexion ---------- */
@@ -192,8 +192,10 @@ $("b-select").onclick=()=>{
   const views=()=>[new google.picker.DocsView(google.picker.ViewId.DOCS).setParent(folder.id).setMimeTypes("application/json"),
     new google.picker.DocsView(google.picker.ViewId.DOCS).setOwnedByMe(false).setMimeTypes("application/json")];
   picker("Sélectionne les 2 fichiers de "+label(otherRole())+" (journal et photos)",views,true,docs=>{
-    other=docs.map(d=>({id:d.id,name:d.name}));store("tjother_"+role,JSON.stringify(other));
-    log("Sélection enregistrée : "+other.map(f=>f.name).join(", "),"ok");
+    const picked=docs.map(d=>({id:d.id,name:d.name}));
+    other=other.filter(o=>!picked.some(n=>n.id===o.id||n.name===o.name)).concat(picked);store("tjother_"+role,JSON.stringify(other));
+    log("Ajouté à la sélection : "+picked.map(f=>f.name).join(", ")+" · total : "+other.length+" fichier(s)","ok");
+    if(other.length<2)log("Sur GSM, recommence « Sélectionner ses fichiers » pour ajouter le second fichier.");
     if(other.some(f=>f.name.indexOf("_"+role+"_")>=0))log("Attention : tu as sélectionné un de TES fichiers. Il faut ceux de "+label(otherRole())+".","ko");
     refresh();
   });
@@ -273,6 +275,7 @@ $("b-readother").onclick=async()=>{
   store("tjseen_"+role,JSON.stringify(seen));
   if(okAll&&other.length)log("Lecture des fichiers de l'autre réussie, sans les resélectionner.","ok");
 };
+$("b-reset").onclick=()=>{other=[];store("tjother_"+role,"[]");log("Sélection vidée.");refresh()};
 $("b-clear").onclick=()=>{$("log").innerHTML=""};
 loadCfg();refresh();
 </script>
