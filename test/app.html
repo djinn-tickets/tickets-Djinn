@@ -257,7 +257,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 html,body{height:100%}
 body{padding:0!important;margin:0;background:var(--page);overscroll-behavior:none}
 .wrap{max-width:none!important;margin:0!important;gap:0!important;height:100%}
-.phone{height:100dvh!important;min-height:0!important;border:0!important;border-radius:0!important;max-width:640px;margin:0 auto;padding-top:env(safe-area-inset-top,0px)}
+.phone{height:100dvh!important;min-height:0!important;border:0!important;border-radius:0!important;width:100%;max-width:640px;margin:0 auto;padding-top:env(safe-area-inset-top,0px)}
 nav{padding-bottom:env(safe-area-inset-bottom,0px)}
 .rep{position:fixed;inset:0;z-index:50;margin:0!important;max-width:none!important;background:var(--page);overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(24px + env(safe-area-inset-bottom,0px))}
 .rep-acts{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
@@ -286,8 +286,8 @@ nav{padding-bottom:env(safe-area-inset-bottom,0px)}
 .cropin{position:relative;max-width:100%;max-height:100%}
 .cropin canvas{display:block;max-width:100%;max-height:calc(100dvh - 190px)}
 .cbox{position:absolute;border:2px solid #F2A33A;box-shadow:0 0 0 9999px rgba(0,0,0,.55)}
-.ch{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:#F2A33A;border:3px solid #fff}
-.ch.tl{left:0;top:0}.ch.tr{left:100%;top:0}.ch.bl{left:0;top:100%}.ch.br{left:100%;top:100%}
+.chd{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:#F2A33A;border:3px solid #fff}
+.chd.tl{left:0;top:0}.chd.tr{left:100%;top:0}.chd.bl{left:0;top:100%}.chd.br{left:100%;top:100%}
 .cropbt{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .cropbt button{font:inherit;font-size:15px;font-weight:700;min-height:46px;border-radius:12px;border:1px solid #555;background:#222;color:#fff;cursor:pointer}
 .cropbt button.go{background:#8FD8D3;color:#0B3B3A;border:0}
@@ -303,7 +303,7 @@ nav{padding-bottom:env(safe-area-inset-bottom,0px)}
 <div class="busy" id="busy" hidden>Traitement de la photo…</div>
 <div class="cropov" id="crop" hidden>
   <p>Tire les 4 ronds orange sur les bords du ticket. Glisse au centre du cadre pour le déplacer.</p>
-  <div class="cropst" id="cst"><div class="cropin" id="cin"><canvas id="ccv"></canvas><div class="cbox" id="cbox"><div class="ch tl" data-h="tl"></div><div class="ch tr" data-h="tr"></div><div class="ch bl" data-h="bl"></div><div class="ch br" data-h="br"></div></div></div></div>
+  <div class="cropst" id="cst"><div class="cropin" id="cin"><canvas id="ccv"></canvas><div class="cbox" id="cbox"><div class="chd tl" data-h="tl"></div><div class="chd tr" data-h="tr"></div><div class="chd bl" data-h="bl"></div><div class="chd br" data-h="br"></div></div></div></div>
   <div class="cropbt"><button id="c-rot">Pivoter ↻</button><button id="c-all">Toute l'image</button><button id="c-x">Annuler</button></div>
   <div class="cropbt" style="grid-template-columns:1fr"><button class="go" id="c-ok">Valider le cadrage</button></div>
 </div>
