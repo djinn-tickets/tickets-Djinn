@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test journal · Tickets</title>
+<style>
+:root{--bg:#F4F8F8;--card:#FFFFFF;--fg:#14262A;--muted:#5A6D72;--line:#D3DFE0;--fill:#8FD8D3;--on:#0B3B3A;--ok:#1D7A57;--okbg:#DDF4EA;--ko:#A3271F;--kobg:#FBE2DF}
+@media (prefers-color-scheme: dark){:root{--bg:#0F181A;--card:#172326;--fg:#E6EFEF;--muted:#9DB0B3;--line:#2B3B3D;--fill:#5DBDB6;--on:#082423;--ok:#8EE0BF;--okbg:#15332A;--ko:#F5A39B;--kobg:#3A1D1A}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+main{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-size:22px;margin:4px 0 0}
+.sub{color:var(--muted);margin:0;font-size:14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+h2{font-size:16px;margin:0}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+input{font:inherit;font-size:15px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
+button{font:inherit;font-weight:600;min-height:48px;border-radius:12px;border:0;background:var(--fill);color:var(--on);cursor:pointer;width:100%}
+button.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.who{font-size:14px;padding:8px 10px;border-radius:10px;background:var(--bg)}
+.radio{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--fg)}
+.radio input{width:auto}
+.hint{font-size:13px;color:var(--muted);margin:0}
+#log{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.l{padding:8px 10px;border-radius:10px;background:var(--bg);word-break:break-word}
+.l.ok{background:var(--okbg);color:var(--ok)}
+.l.ko{background:var(--kobg);color:var(--ko)}
+.l img{display:block;max-width:100%;margin-top:6px;border-radius:6px}
+details summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>Test journal (plan A aménagé)</h1>
+    <p class="sub">Chaque parent a un journal et un classeur photos dans le dossier partagé. L'autre parent les sélectionne une seule fois, puis les relit sans les resélectionner. Aucune donnée n'est envoyée ailleurs que sur Google Drive.</p>
+  </div>
+
+  <section>
+    <details id="cfg-box">
+      <summary>Réglages (à remplir une fois)</summary>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+        <label>ID client OAuth<input id="c-id" placeholder="123456-abc.apps.googleusercontent.com" autocomplete="off"></label>
+        <label>Clé API<input id="c-key" placeholder="AIzaSy…" autocomplete="off"></label>
+        <label>Numéro du projet<input id="c-app" inputmode="numeric" placeholder="123456789012" autocomplete="off"></label>
+        <fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:6px">
+          <legend style="font-size:13px;color:var(--muted);margin-bottom:4px">Ce navigateur joue le rôle de</legend>
+          <label class="radio"><input type="radio" name="role" value="papa" checked>Papa</label>
+          <label class="radio"><input type="radio" name="role" value="maman">Maman</label>
+        </fieldset>
+        <button id="b-save" class="ghost">Enregistrer les réglages</button>
+      </div>
+    </details>
+    <div class="who" id="role">Rôle : –</div>
+  </section>
+
+  <section>
+    <h2>1. Connexion</h2>
+    <div class="who" id="who">Pas connecté</div>
+    <button id="b-login">Se connecter avec Google</button>
+  </section>
+
+  <section>
+    <h2>2. Dossier partagé</h2>
+    <div class="who" id="folder">Aucun dossier choisi</div>
+    <button id="b-pick" disabled>Choisir le dossier</button>
+  </section>
+
+  <section>
+    <h2>3. Mes fichiers</h2>
+    <p class="hint">Crée ou complète ton journal et ton classeur photos. Les deux sont créés au premier clic.</p>
+    <div class="row">
+      <button id="b-event" disabled>Ajouter un ticket au journal</button>
+      <button id="b-photo" disabled>Ajouter une photo au classeur</button>
+    </div>
+    <input id="f-photo" type="file" accept="image/*" hidden>
+    <div class="who" id="mine">Aucun fichier créé</div>
+  </section>
+
+  <section>
+    <h2>4. Fichiers de l'autre parent</h2>
+    <p class="hint">À faire une seule fois : sélectionne ses deux fichiers (journal et photos) en même temps. Ensuite, « Lire » doit marcher sans resélectionner, même après avoir fermé la page.</p>
+    <button id="b-select" disabled class="ghost">Sélectionner ses fichiers (une fois)</button>
+    <div class="who" id="other">Aucun fichier sélectionné</div>
+    <button id="b-readother" disabled>Lire ses fichiers</button>
+  </section>
+
+  <section>
+    <h2>Résultats</h2>
+    <div id="log"><div class="l">Les résultats de chaque essai s'affichent ici. Fais une capture d'écran de cette zone.</div></div>
+    <button id="b-clear" class="ghost">Effacer les résultats</button>
+  </section>
+</main>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://apis.google.com/js/api.js" async defer></script>
+<script>
+const $=id=>document.getElementById(id);
+const SCOPE="https://www.googleapis.com/auth/drive.file";
+const UP="https://www.googleapis.com/upload/drive/v3/files", FI="https://www.googleapis.com/drive/v3/files";
+let cfg={id:"",key:"",app:"",scope:"file"}, role="papa", token=null, email="", folder=null, tokenClient=null, pickerReady=false;
+let mine={}, other=[], seen={};
+
+function store(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function getJ(k,d){try{const v=JSON.parse(load(k)||"null");return v==null?d:v}catch(e){return d}}
+function now(){return new Date().toLocaleTimeString("fr-BE",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}
+function log(msg,kind,img){const d=document.createElement("div");d.className="l "+(kind||"");d.textContent=now()+" · "+msg;
+  if(img){const i=document.createElement("img");i.src=img;i.alt="Dernière photo";d.appendChild(i)}$("log").prepend(d)}
+const ko=b=>(b/1024).toFixed(0)+" Ko";
+const sec=t=>(t/1000).toFixed(1)+" s";
+
+/* ---------- réglages : les mêmes que la page index.html (même adresse) ---------- */
+function loadCfg(){
+  cfg=Object.assign(cfg,getJ("tdcfg",{}));folder=getJ("tdfolder",null);
+  role=load("tjrole")||"papa";mine=getJ("tjmine_"+role,{});other=getJ("tjother_"+role,[]);seen=getJ("tjseen_"+role,{});
+  $("c-id").value=cfg.id||"";$("c-key").value=cfg.key||"";$("c-app").value=cfg.app||"";
+  document.querySelector(`input[name=role][value=${role}]`).checked=true;
+  if(!cfg.id||!cfg.key||!cfg.app)$("cfg-box").open=true;
+}
+$("b-save").onclick=()=>{
+  cfg.id=$("c-id").value.trim();cfg.key=$("c-key").value.trim();cfg.app=$("c-app").value.trim();cfg.scope="file";
+  if(!cfg.id.endsWith(".apps.googleusercontent.com")){log("L'ID client doit se terminer par .apps.googleusercontent.com.","ko");return}
+  if(!cfg.key.startsWith("AIza")){log("La clé API commence normalement par AIza (i majuscule).","ko");return}
+  if(!/^\d{6,}$/.test(cfg.app)){log("Le numéro du projet ne contient que des chiffres.","ko");return}
+  store("tdcfg",JSON.stringify(cfg));
+  role=document.querySelector("input[name=role]:checked").value;store("tjrole",role);
+  mine=getJ("tjmine_"+role,{});other=getJ("tjother_"+role,[]);seen=getJ("tjseen_"+role,{});
+  tokenClient=null;token=null;$("cfg-box").open=false;log("Réglages enregistrés, rôle : "+label(role)+".","ok");refresh();
+};
+const label=r=>r==="papa"?"Papa":"Maman";
+const otherRole=()=>role==="papa"?"maman":"papa";
+
+function refresh(){
+  $("role").textContent="Rôle : "+label(role)+" · fichiers de l'autre attendus : journal_"+otherRole()+"_TEST et photos_"+otherRole()+"_TEST";
+  $("who").textContent=token?"Connecté : "+email+" · plan A":"Pas connecté";
+  $("folder").textContent=folder?"Dossier : "+folder.name:"Aucun dossier choisi";
+  const n=Object.keys(mine).length;$("mine").textContent=n?"Créés : "+Object.values(mine).map(f=>f.name).join(", "):"Aucun fichier créé";
+  $("other").textContent=other.length?"Sélectionnés : "+other.map(f=>f.name).join(", "):"Aucun fichier sélectionné";
+  $("b-pick").disabled=!token;
+  ["b-event","b-photo","b-select"].forEach(id=>$(id).disabled=!token||!folder);
+  $("b-readother").disabled=!token||!other.length;
+}
+
+/* ---------- connexion ---------- */
+$("b-login").onclick=()=>{
+  if(!cfg.id){log("Remplis d'abord les réglages.","ko");$("cfg-box").open=true;return}
+  if(!window.google||!google.accounts){log("La bibliothèque Google n'est pas encore chargée. Réessaie dans quelques secondes.","ko");return}
+  if(!tokenClient){
+    tokenClient=google.accounts.oauth2.initTokenClient({client_id:cfg.id,scope:SCOPE+" openid email",
+      callback:async r=>{
+        if(r.error){log("Connexion refusée : "+r.error+(r.error_description?" ("+r.error_description+")":""),"ko");return}
+        token=r.access_token;
+        try{const u=await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+token}}).then(x=>x.json());email=u.email||"compte inconnu"}catch(e){email="compte inconnu"}
+        log("Connexion réussie : "+email,"ok");refresh();
+      },
+      error_callback:e=>log("Fenêtre de connexion fermée ou bloquée : "+(e.type||"erreur"),"ko")});
+  }
+  tokenClient.requestAccessToken({prompt:""});
+};
+
+async function api(url,opt){
+  const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({Authorization:"Bearer "+token},(opt&&opt.headers)||{})}));
+  if(r.status===401){token=null;refresh();throw new Error("session expirée, reconnecte-toi")}
+  if(!r.ok){let m="";try{const j=await r.json();m=j.error&&j.error.message||""}catch(e){}const er=new Error("HTTP "+r.status+(m?" : "+m:""));er.status=r.status;throw er}
+  return r;
+}
+
+/* ---------- fenêtre de choix Google ---------- */
+function ensurePicker(cb){
+  if(pickerReady)return cb();
+  if(!window.gapi){log("La bibliothèque Google Picker n'est pas encore chargée. Réessaie.","ko");return}
+  gapi.load("picker",{callback:()=>{pickerReady=true;cb()}});
+}
+function picker(title,views,multi,onPick){
+  ensurePicker(()=>{
+    const b=new google.picker.PickerBuilder().setTitle(title).setOAuthToken(token).setDeveloperKey(cfg.key).setAppId(cfg.app).setLocale("fr");
+    views().forEach(v=>b.addView(v));if(multi)b.enableFeature(google.picker.Feature.MULTISELECT_ENABLED);
+    b.setCallback(d=>{if(d.action===google.picker.Action.PICKED)onPick(d.docs);else if(d.action===google.picker.Action.CANCEL)log("Choix annulé.")});
+    b.build().setVisible(true);
+  });
+}
+$("b-pick").onclick=()=>{
+  const views=()=>[new google.picker.DocsView(google.picker.ViewId.FOLDERS).setSelectFolderEnabled(true).setIncludeFolders(true).setOwnedByMe(true),
+    new google.picker.DocsView(google.picker.ViewId.FOLDERS).setSelectFolderEnabled(true).setIncludeFolders(true).setOwnedByMe(false)];
+  picker("Choisis le dossier partagé",views,false,docs=>{const f=docs[0];folder={id:f.id,name:f.name};store("tdfolder",JSON.stringify(folder));log("Dossier choisi : "+f.name,"ok");refresh()});
+};
+$("b-select").onclick=()=>{
+  const views=()=>[new google.picker.DocsView(google.picker.ViewId.DOCS).setParent(folder.id).setMimeTypes("application/json"),
+    new google.picker.DocsView(google.picker.ViewId.DOCS).setOwnedByMe(false).setMimeTypes("application/json")];
+  picker("Sélectionne les 2 fichiers de "+label(otherRole())+" (journal et photos)",views,true,docs=>{
+    other=docs.map(d=>({id:d.id,name:d.name}));store("tjother_"+role,JSON.stringify(other));
+    log("Sélection enregistrée : "+other.map(f=>f.name).join(", "),"ok");
+    if(other.some(f=>f.name.indexOf("_"+role+"_")>=0))log("Attention : tu as sélectionné un de TES fichiers. Il faut ceux de "+label(otherRole())+".","ko");
+    refresh();
+  });
+};
+
+/* ---------- mes fichiers ---------- */
+async function findOrCreate(kind){
+  if(mine[kind])return mine[kind];
+  const name=`${kind}_${role}_TEST.json`;
+  const q=encodeURIComponent(`'${folder.id}' in parents and name='${name}' and trashed=false`);
+  const r=await api(`${FI}?q=${q}&fields=files(id,name)&supportsAllDrives=true&includeItemsFromAllDrives=true`);
+  const f=((await r.json()).files||[])[0];
+  if(f){mine[kind]={id:f.id,name:f.name}}
+  else{
+    const meta={name,parents:[folder.id],mimeType:"application/json"};
+    const body=kind==="journal"?{role,evenements:[]}:{role,photos:[]};
+    const b="tj"+Date.now();
+    const data=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(body)}\r\n--${b}--`;
+    const c=await api(`${UP}?uploadType=multipart&supportsAllDrives=true&fields=id,name`,{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body:data});
+    const j=await c.json();mine[kind]={id:j.id,name:j.name};log("Fichier créé : "+j.name,"ok");
+  }
+  store("tjmine_"+role,JSON.stringify(mine));refresh();return mine[kind];
+}
+async function appendTo(kind,item){
+  const f=await findOrCreate(kind);
+  const t0=performance.now();
+  const cur=await (await api(`${FI}/${f.id}?alt=media&supportsAllDrives=true`)).json();
+  const list=kind==="journal"?(cur.evenements=cur.evenements||[]):(cur.photos=cur.photos||[]);
+  list.push(item);const txt=JSON.stringify(cur);
+  await api(`${UP}/${f.id}?uploadType=media&supportsAllDrives=true`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:txt});
+  return {n:list.length,size:txt.length,t:performance.now()-t0};
+}
+$("b-event").onclick=async()=>{
+  try{
+    const ev={quand:new Date().toISOString(),par:label(role),type:"ticket",montant:(Math.round(Math.random()*9000)/100+5).toFixed(2),note:"Ticket de test"};
+    const r=await appendTo("journal",ev);
+    log(`Journal mis à jour : ${r.n} ticket(s), ${ko(r.size)}, envoyé en ${sec(r.t)}`,"ok");
+  }catch(e){log("Ajout au journal impossible : "+e.message,"ko")}
+};
+$("b-photo").onclick=()=>{const i=$("f-photo");i.value="";i.click()};
+$("f-photo").onchange=async()=>{
+  const file=$("f-photo").files[0];if(!file)return;
+  try{
+    const ph=await compress(file);
+    log(`Photo allégée : ${ko(file.size)} → ${ko(ph.length*.75)}`,"ok");
+    const r=await appendTo("photos",{quand:new Date().toISOString(),par:label(role),data:ph});
+    log(`Classeur photos mis à jour : ${r.n} photo(s), ${ko(r.size)}, envoyé en ${sec(r.t)}`,"ok");
+  }catch(e){log("Ajout de la photo impossible : "+e.message,"ko")}
+};
+function compress(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const M=900,sc=Math.min(1,M/Math.max(im.width,im.height)),w=Math.round(im.width*sc),h=Math.round(im.height*sc);
+    const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
+    const d=x.getImageData(0,0,w,h),a=d.data;for(let i=0;i<a.length;i+=4){let v=.299*a[i]+.587*a[i+1]+.114*a[i+2];v=(v-128)*1.3+145;v=v<0?0:v>255?255:v;a[i]=a[i+1]=a[i+2]=v}
+    x.putImageData(d,0,0);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.45))};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("photo illisible"))};im.src=u})}
+
+/* ---------- fichiers de l'autre ---------- */
+$("b-readother").onclick=async()=>{
+  let okAll=true;
+  for(const f of other){
+    try{
+      const m=await (await api(`${FI}/${f.id}?fields=name,size,modifiedTime,owners(emailAddress)&supportsAllDrives=true`)).json();
+      const t0=performance.now();
+      const j=await (await api(`${FI}/${f.id}?alt=media&supportsAllDrives=true`)).json();
+      const t=performance.now()-t0, owner=(m.owners&&m.owners[0]&&m.owners[0].emailAddress)||"?";
+      const changed=seen[f.id]&&seen[f.id]!==m.modifiedTime?" · NOUVEAU depuis la dernière lecture":"";
+      seen[f.id]=m.modifiedTime;
+      const when=new Date(m.modifiedTime).toLocaleString("fr-BE");
+      if(j.evenements){const last=j.evenements[j.evenements.length-1];
+        log(`✓ ${m.name} (de ${owner}) : ${j.evenements.length} ticket(s), ${ko(+m.size)}, lu en ${sec(t)}, modifié le ${when}${changed}`+(last?` · dernier : ${last.montant} € (${new Date(last.quand).toLocaleString("fr-BE")})`:""),"ok")}
+      else if(j.photos){const last=j.photos[j.photos.length-1];
+        log(`✓ ${m.name} (de ${owner}) : ${j.photos.length} photo(s), ${ko(+m.size)}, lu en ${sec(t)}, modifié le ${when}${changed}`,"ok",last&&last.data)}
+      else log(`✓ ${m.name} lu, mais ce n'est pas un fichier journal ou photos.`,"ko");
+    }catch(e){okAll=false;
+      log(`✗ ${f.name} : lecture impossible (${e.message}).`+(e.status===404||e.status===403?" L'accès sélectionné n'est plus reconnu : c'est le résultat à me transmettre.":""),"ko")}
+  }
+  store("tjseen_"+role,JSON.stringify(seen));
+  if(okAll&&other.length)log("Lecture des fichiers de l'autre réussie, sans les resélectionner.","ok");
+};
+$("b-clear").onclick=()=>{$("log").innerHTML=""};
+loadCfg();refresh();
+</script>
+</body>
+</html>
