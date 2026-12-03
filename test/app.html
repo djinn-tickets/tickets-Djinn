@@ -291,6 +291,23 @@ nav{padding-bottom:env(safe-area-inset-bottom,0px)}
 .cropbt{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .cropbt button{font:inherit;font-size:15px;font-weight:700;min-height:46px;border-radius:12px;border:1px solid #555;background:#222;color:#fff;cursor:pointer}
 .cropbt button.go{background:#8FD8D3;color:#0B3B3A;border:0}
+.rmkb{position:absolute;z-index:5;left:calc(66.6% - 1.05em);bottom:calc(1.35em + env(safe-area-inset-bottom,0px));width:2.1em;height:2.1em;border-radius:50%;border:2px solid var(--bg);background:#F2A33A;color:#2B1A00;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.rsheet{position:absolute;left:0;right:0;bottom:0;z-index:40;height:25%;min-height:9.5em;background:var(--bg);border-top:2px solid #F2A33A;border-radius:16px 16px 0 0;padding:.6em .8em calc(.6em + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:.45em;box-shadow:0 -4px 16px rgba(0,0,0,.3)}
+.rsheet textarea{font:inherit;width:100%;flex:1;min-height:2.4em;resize:none;border:1px solid var(--line);border-radius:10px;padding:.4em .6em;background:var(--card);color:var(--fg)}
+.rrow{display:flex;gap:.5em;align-items:center;position:relative}
+.rrow button{font:inherit;font-weight:700;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:.4em .7em;cursor:pointer}
+.rrow .sq{width:2.4em;height:2.4em;padding:0;border-radius:8px;font-size:1.05em}
+.rrow .send{background:var(--fill);color:var(--on-fill);border:0;margin-left:auto}
+.rrow .x{border:0;background:none;font-size:1.3em;margin-left:auto;padding:0 .2em}
+.amenu{position:absolute;left:0;bottom:calc(100% + .35em);z-index:3;display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.3);overflow:hidden}
+.amenu button{border:0;border-radius:0;border-bottom:1px solid var(--line);text-align:left;font-weight:400;padding:.65em .9em;background:var(--bg)}
+.rk{background:color-mix(in srgb, var(--ac) 22%, var(--bg));border-left:5px solid var(--ac);border-radius:12px;padding:.7em .8em;display:flex;flex-direction:column;gap:.4em}
+.rk .rh{font-size:.82em;color:var(--muted)}
+.rk .rb{display:flex;gap:.6em;align-items:flex-start}.rk.big .rb{flex-direction:column}
+.rph{border:0;padding:0;background:none;cursor:zoom-in;flex:none}.rph img{width:3.4em;border-radius:6px;border:1px solid var(--line);display:block}.rk.big .rph img{width:100%}
+.rk .st{display:flex;gap:.3em;flex-wrap:wrap}
+.rk .st button{font:inherit;font-size:.78em;border:1px solid var(--line);border-radius:999px;padding:.2em .7em;background:transparent;color:var(--fg);cursor:pointer}
+.rk .st button[aria-pressed="true"]{background:#F2A33A;color:#2B1A00;border-color:#F2A33A;font-weight:700}
 @media print{body{background:#fff}.wrap,.rep-bar,.rep-acts,.rep-note{display:none!important}.rep{position:static;overflow:visible;padding:0;background:#fff}.paper{border:0;padding:0}.thread,.annex div,tr{break-inside:avoid}}
 </style>
 
@@ -307,13 +324,19 @@ nav{padding-bottom:env(safe-area-inset-bottom,0px)}
   <div class="cropbt"><button id="c-rot">Pivoter ↻</button><button id="c-all">Toute l'image</button><button id="c-x">Annuler</button></div>
   <div class="cropbt" style="grid-template-columns:1fr"><button class="go" id="c-ok">Valider le cadrage</button></div>
 </div>
+<div class="cropov" id="ann" hidden>
+  <p>Entoure ou marque au doigt ce qui pose problème.</p>
+  <div class="cropst"><canvas id="acv" style="touch-action:none;max-width:100%;max-height:calc(100dvh - 170px);background:#fff;border-radius:6px"></canvas></div>
+  <div class="cropbt"><button id="a-undo">↶ Annuler</button><button id="a-clear">Effacer</button><button id="a-skip">Passer</button></div>
+  <div class="cropbt" style="grid-template-columns:1fr"><button class="go" id="a-ok">Valider</button></div>
+</div>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js" async defer></script>
 
 <script>
 const MODE="TEST", PREFIX="TEST";
 const CATS=["Vêtements indispensables","Vêtements occasionnels","Cadeaux anniversaire copains","Jouets","Matériel sport et loisirs","Scolaire","Santé et pharmacie","Activités et stages","Autre"];
-const SPACES=[["tickets","Tickets",""],["planning","Planning","bientôt"],["sante","Santé","bientôt"],["poche","Argent de poche","bientôt"],["autres","Autres","bientôt"],["export","Export historique","PDF · Excel · Web"]];
+const SPACES=[["tickets","Tickets",""],["planning","Planning","bientôt"],["sante","Santé","bientôt"],["poche","Argent de poche","bientôt"],["autres","Autres","bientôt"],["remarques","Remarques","Papa uniquement"],["export","Export historique","PDF · Excel · Web"]];
 const DATASPACES=SPACES.slice(0,5);
 const PASTEL={turquoise:"#8ED8D4",verdeau:"#B5E8D5",bleu:"#AFCBF3",lavande:"#CDBDF3",rose:"#F5BFD6",saumon:"#F7B9A6",corail:"#F4A3A0",orange:"#F8C99A",jaune:"#F5E3A0",vert:"#C3E3A8",sable:"#E2CDAE"};
 const STRONG={turquoise:"#14918B",verdeau:"#2E9C76",bleu:"#2F6FD0",lavande:"#6F4FD6",rose:"#D23F82",saumon:"#E0613E",corail:"#D9413C",orange:"#E07B12",jaune:"#C9A100",vert:"#4E9A25",sable:"#A37A3E"};
@@ -439,7 +462,8 @@ function render(){
   ph.style.setProperty("--tintpct",(p.tint==="none"?0:Math.round(p.tintI*0.45))+"%");
   const sp=SPACES.find(s=>s[0]===space);
   let body="";
-  if(space==="export") body=`<main>${exportView()}</main>`;
+  if(space==="remarques") body=`<main>${rmkView()}</main>`;
+  else if(space==="export") body=`<main>${exportView()}</main>`;
   else if(space!=="tickets") body=`<main><div class="soon"><b>Espace ${sp[1]}</b><span>À construire dans une prochaine version.</span></div></main>`;
   else body=`<main>${view==="list"?listView():view==="new"?newView():view==="detail"?detailView():view==="reg"?regView():balView()}</main>${navView()}`;
   ph.innerHTML=`${barHTML()}<header>
@@ -447,8 +471,8 @@ function render(){
     <button class="hbtn" id="h-prof" aria-label="Profil et réglages"><span style="text-align:right"><small>connecté :</small>${nm(me)}</span>
       <span class="avatar" style="background:${col(p.colors[me])}">${ICON.user}</span></button>
   </header>${body}
-  ${menu?`<div class="menu" role="menu">${SPACES.map(s=>`${s[0]==="export"?'<hr class="msep">':""}<button role="menuitem" data-space="${s[0]}" aria-current="${s[0]===space}"><span>${s[1]}</span><small>${s[2]}</small></button>`).join("")}</div>`:""}
-  ${sheet?sheetView():""}${toast?`<div class="toast" role="status">${toast}</div>`:""}`;
+  ${menu?`<div class="menu" role="menu">${SPACES.filter(s=>s[0]!=="remarques"||me===ADMIN).map(s=>`${s[0]==="export"?'<hr class="msep">':""}<button role="menuitem" data-space="${s[0]}" aria-current="${s[0]===space}"${s[0]==="remarques"?' style="color:#B06A0B"':""}><span>${s[1]}</span><small>${s[2]}</small></button>`).join("")}</div>`:""}
+  ${RS?rsheetHTML():(!sheet&&!menu&&space!=="remarques"?rmkBtnHTML():"")}${sheet?sheetView():""}${toast?`<div class="toast" role="status">${toast}</div>`:""}`;
   bind();
 }
 
@@ -750,7 +774,7 @@ function sheetView(){
     <div class="pref"><div class="lab">Rappel sans régularisation après <span id="v-wk">${p.weeks} semaine${p.weeks>1?"s":""}</span></div><input type="range" id="r-wk" min="1" max="4" step="1" value="${p.weeks}"></div>
     <div class="pref"><div class="lab">Prénom de l'enfant <span>reste sur ce téléphone</span></div><input id="p-kid" value="${esc(KID)}" placeholder="Prénom" autocomplete="off"></div>
     <p class="hint">Ces réglages ne s'appliquent qu'à votre téléphone.</p>
-    <div class="pref drv" style="border-top:1px solid var(--line);padding-top:.8em"><div class="lab">Google Drive <span>version test</span></div>
+    <div class="pref drv" style="border-top:1px solid var(--line);padding-top:.8em"><div class="lab">Google Drive <span>version test ${VERSION}</span></div>
       <span class="hint">Compte : ${S.email?esc(S.email):"non connecté"}<br>Dossier : ${S.folder?esc(S.folder.name):"aucun"}<br>Vos fichiers : ${YEAR()}_TEST_journal_${ROLE()} et _photos_${ROLE()}</span>
       <span class="hint">Fichiers de ${other(me)} :<br>${S.others.length?S.others.map(o=>`<span class="okl">✓ ${esc(o.name)}</span>`).join("<br>"):'<span class="kol">aucun sélectionné</span>'}</span>
       ${selErr?`<p class="err">${esc(selErr)}</p>`:""}
@@ -880,6 +904,7 @@ function bind(){
     if(q("con")) q("con").onclick=()=>{sheet="contest";err="";render()};
     q("addnote").onclick=()=>{sheet="note";err="";render()};
   }
+  bindRemarks(q);bindRemarksSpace(q,all);
   if(view==="bal"&&q("b-reg")&&!sheet) q("b-reg").onclick=()=>{regDraft=null;err="";view="reg";render()};
   if(view==="reg"&&!sheet&&!q("r-save")&&q("r-back")) q("r-back").onclick=()=>{view="bal";err="";render()};
   if(view==="reg"&&!sheet&&q("r-save")){
@@ -944,8 +969,9 @@ const FI="https://www.googleapis.com/drive/v3/files", UP="https://www.googleapis
 const YEAR=()=>String(new Date().getFullYear());
 const ROLE=(p)=>(p||me).toUpperCase();
 const fname=(y,kind,p)=>`${y}_${PREFIX}_${kind}_${ROLE(p)}.json`;
-const RX=/^(\d{4})_(TEST|PROD)_(journal|photos)_(PAPA|MAMAN)\.json$/;
-let S={cfg:{id:"",key:"",app:""},email:"",folder:null,mine:{},others:[],myEv:[],othEv:[],pend:[],pendPh:[],myPhMt:{},seen:{},seenP:{},lastSync:0};
+const RX=/^(\d{4})_(TEST|PROD)_(journal|photos|recap_remarques)_(PAPA|MAMAN)\.json$/;
+const VERSION="v0.4", ADMIN="Papa";
+let S={cfg:{id:"",key:"",app:""},email:"",folder:null,mine:{},others:[],myEv:[],othEv:[],pend:[],pendPh:[],myPhMt:{},seen:{},seenP:{},lastSync:0,myR:[],pendR:[],rst:{},rstPend:false,othR:[]};
 let TOK=null, tokenClient=null, syncing=false, syncState="idle", syncMsg="", selErr="", syncTimer=null;
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const yOf=ts=>String(new Date(ts).getFullYear());
@@ -1016,7 +1042,7 @@ async function ensureMine(kind,y){
   const q=encodeURIComponent(`'${S.folder.id}' in parents and name='${name}' and trashed=false`);
   const f=((await (await api(`${FI}?q=${q}&orderBy=createdTime&fields=files(id,name)&supportsAllDrives=true&includeItemsFromAllDrives=true`)).json()).files||[])[0];
   if(f){S.mine[y][kind]=f.id}
-  else{const body=kind==="journal"?{format:1,mode:MODE,role:me,year:y,events:[]}:{format:1,mode:MODE,role:me,year:y,photos:[]};
+  else{const body=Object.assign({format:1,mode:MODE,role:me,year:y},kind==="journal"?{events:[]}:kind==="photos"?{photos:[]}:{remarks:[],statuses:{}});
     const b="cp"+Date.now(), meta={name,parents:[S.folder.id],mimeType:"application/json"};
     const data=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(body)}\r\n--${b}--`;
     const j=await (await api(`${UP}?uploadType=multipart&supportsAllDrives=true&fields=id`,{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body:data})).json();
@@ -1033,7 +1059,7 @@ async function syncNow(interactive){
   if(!navigator.onLine){syncState="off";return bar()}
   syncing=true;syncState="sync";bar();
   try{
-    const Y=YEAR();await ensureMine("journal",Y);await ensureMine("photos",Y);
+    const Y=YEAR();await ensureMine("journal",Y);await ensureMine("photos",Y);await ensureMine("recap_remarques",Y);
     // 1. mon journal : relire (autre appareil du même parent), puis envoyer mes nouveautés
     for(const y of Object.keys(S.mine)){const id=S.mine[y].journal;if(!id)continue;
       const r=await dl(id);mergeEv(S.myEv,r.events,me);
@@ -1048,7 +1074,12 @@ async function syncNow(interactive){
         if(pendY.length){const add=[];for(const p of pendY){if(have.has(p.id))continue;const d=IMG[p.id]||await idbGet(p.id);if(d)add.push({id:p.id,ts:p.ts,data:d})}
           const res=await upl(id,Object.assign({},r,{photos:(r.photos||[]).concat(add)}));S.pendPh=S.pendPh.filter(p=>!pendY.includes(p));S.myPhMt[y]=res.modifiedTime}
         else S.myPhMt[y]=m.modifiedTime}}
-    // 3. les fichiers de l'autre parent
+    // 3. mes remarques : fichier séparé, jamais relu par l'autre parent
+    if(S.pendR.length||S.rstPend){const id=await ensureMine("recap_remarques",Y);const r=await dl(id);const have=new Set((r.remarks||[]).map(x=>x.id));const add=[];
+      for(const m of S.myR.filter(x=>S.pendR.includes(x.id))){if(have.has(m.id))continue;const d=m.img?(IMG[m.img]||await idbGet(m.img)):null;add.push(Object.assign({},m,{data:d}))}
+      const out=Object.assign({},r,{remarks:(r.remarks||[]).concat(add)});if(S.rstPend)out.statuses=Object.assign({},r.statuses||{},S.rst);
+      await upl(id,out);S.pendR=[];S.rstPend=false}
+    // 4. les fichiers de l'autre parent
     for(const o of S.others){const m=await meta(o.id);if(m.modifiedTime===o.mt)continue;const r=await dl(o.id);
       if(o.kind==="journal")mergeEv(S.othEv,r.events,other(me));
       else for(const p of (r.photos||[]))if(!IMG[p.id]){IMG[p.id]=p.data;idbPut(p.id,p.data)}
@@ -1060,9 +1091,9 @@ async function syncNow(interactive){
     else{syncState=navigator.onLine?"err":"off";syncMsg=e.message}
   }finally{syncing=false;rebuild();saveLocal();softRender()}
 }
-function softRender(){if(!SETUP)return render();if(view==="new"||view==="reg"||sheet||space==="export")return bar();render()}
+function softRender(){if(!SETUP)return render();if(view==="new"||view==="reg"||sheet||RS||ANN.open||space==="export"||space==="remarques")return bar();render()}
 function barHTML(){
-  const n=S.pend.length+S.pendPh.length;
+  const n=S.pend.length+S.pendPh.length+S.pendR.length;
   const t={idle:"Démarrage…",sync:"Synchronisation…",ok:"Synchronisé à "+hhmm(S.lastSync||Date.now()),pend:n+" élément(s) en attente d'envoi",off:"Hors connexion"+(n?" · "+n+" en attente d'envoi":""),login:"Google : reconnexion nécessaire",err:"Erreur : "+syncMsg}[syncState]||"";
   const b=syncState==="login"?"Se connecter":"↻";
   return `<div class="tbar${syncState==="err"?" err":""}" id="tbar">VERSION TEST <span id="syncst">· ${esc(t)}</span><button id="sync-b" aria-label="Synchroniser">${b}</button></div>`}
@@ -1081,15 +1112,19 @@ function pickFolder(after){selErr="";picker("Choisissez le dossier partagé",()=
   new google.picker.DocsView(google.picker.ViewId.FOLDERS).setSelectFolderEnabled(true).setIncludeFolders(true).setOwnedByMe(false)],
   docs=>{S.folder={id:docs[0].id,name:docs[0].name};saveLocal();after&&after()})}
 function otherMissing(){const Y=YEAR();return ["journal","photos"].filter(k=>!S.others.some(o=>o.kind===k&&o.year===Y))}
-function pickOther(){selErr="";if(!S.folder){selErr="Choisissez d'abord le dossier partagé.";return render()}
-  picker(`Choisissez un fichier de ${other(me)} (${otherMissing().join(" ou ")||"journal ou photos"})`,()=>[
+function pickOther(want){want=want||"tickets";selErr="";if(!S.folder){selErr="Choisissez d'abord le dossier partagé.";return render()}
+  const rem=want==="remarques", o=ROLE(other(me)), Y=YEAR();
+  picker(rem?`Choisissez ${Y}_${PREFIX}_recap_remarques_${o}`:`Choisissez un fichier de ${other(me)} (${otherMissing().join(" ou ")||"journal ou photos"})`,()=>[
     new google.picker.DocsView(google.picker.ViewId.DOCS).setParent(S.folder.id).setMimeTypes("application/json"),
     new google.picker.DocsView(google.picker.ViewId.DOCS).setOwnedByMe(false).setMimeTypes("application/json")],
   docs=>{const bad=[];docs.forEach(d=>{const m=RX.exec(d.name||"");
-      if(!m||m[2]!==PREFIX||m[4]!==ROLE(other(me))||m[1]!==YEAR()){bad.push(d.name);return}
-      S.others=S.others.filter(o=>!(o.kind===m[3]&&o.year===m[1])).concat([{id:d.id,name:d.name,kind:m[3],year:m[1],mt:null}])});
-    selErr=bad.length?`« ${bad.join(", ")} » n'est pas un fichier ${PREFIX} de ${other(me)} pour ${YEAR()}. Sélectionnez le bon fichier (${YEAR()}_${PREFIX}_journal_${ROLE(other(me))} ou ${YEAR()}_${PREFIX}_photos_${ROLE(other(me))}).`:"";
-    saveLocal();render();if(!bad.length)syncNow(true)})}
+      if(!m||m[2]!==PREFIX||m[4]!==o||m[1]!==Y||(rem?m[3]!=="recap_remarques":m[3]==="recap_remarques")){bad.push(d.name);return}
+      const rec={id:d.id,name:d.name,kind:m[3],year:m[1],mt:null};
+      if(rem)S.othR=S.othR.filter(x=>x.year!==m[1]).concat([rec]);
+      else S.others=S.others.filter(x=>!(x.kind===m[3]&&x.year===m[1])).concat([rec])});
+    selErr=bad.length?(rem?`« ${bad.join(", ")} » n'est pas le fichier de remarques de ${other(me)} pour ${Y}. Sélectionnez ${Y}_${PREFIX}_recap_remarques_${o}.`
+      :`« ${bad.join(", ")} » n'est pas un fichier ${PREFIX} de ${other(me)} pour ${Y}. Sélectionnez le bon fichier (${Y}_${PREFIX}_journal_${o} ou ${Y}_${PREFIX}_photos_${o}).`):"";
+    saveLocal();render();if(!bad.length&&!rem)syncNow(true)})}
 
 /* ---------- sauvegarde ---------- */
 async function backup(){
@@ -1137,6 +1172,146 @@ function compressCrop(lv){const L=LEVELS[lv],V=CROP.view,c0=CROP.vbox;
     if(!draft)draft={img:null,kb:0,taken:"",date:todayISO(),amt:"",cat:"",attr:"50",ask:false,note:""};
     draft.level=60;const r=compressCrop(60);draft.img=r.url;draft.kb=r.kb;draft.taken=now();render()};
 })();
+
+/* ---------- remarques d'amélioration ----------
+   Chaque parent écrit ses remarques dans SON fichier AAAA_TEST_recap_remarques_PAPA / _MAMAN.
+   Ce fichier n'est jamais lu par le téléphone de l'autre parent pendant la synchronisation.
+   Seul l'administrateur (Papa) charge, à la demande, le récap des deux fichiers. */
+let RS=null, AMENU=false;
+let RK={items:[],st:{},loaded:false,busy:false,at:0,filter:"all",who:"all",noimg:false,big:null,err:""};
+const ICON_R='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="1.1em" height="1.1em"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v3M12 13.5v.5"/></svg>';
+const RST=[["nouvelle","Nouvelle"],["retenue","Retenue"],["resolue","Résolue"],["ecartee","Écartée"]];
+function rmkBtnHTML(){return SETUP?`<button class="rmkb" id="rmk-b" aria-label="Remarque d'amélioration" title="Remarque d'amélioration">${ICON_R}</button>`:""}
+function ctxLabel(c){c=c||{};const sp=SPACES.find(s=>s[0]===c.space);let l=sp?sp[1]:(c.space||"?");
+  if(c.space==="tickets")l+=" › "+({list:"liste",new:"nouveau ticket",detail:"détail d'un ticket",bal:"solde",reg:"régularisation"}[c.view]||c.view);
+  if(c.sheet)l+=" › "+({profile:"profil",contest:"contestation",note:"note",img:"photo"}[c.sheet]||c.sheet);return l}
+function rsheetHTML(){const r=RS;return `<div class="rsheet" role="dialog" aria-label="Remarque d'amélioration">
+  <div class="rrow"><b>Remarque d'amélioration</b><span class="hint">· ${esc(ctxLabel(r.ctx))}</span><button class="x" id="rk-x" aria-label="Fermer">×</button></div>
+  <textarea id="rk-t" placeholder="Ce qui gêne, ce qui manque, une idée…">${esc(r.text)}</textarea>
+  <div class="rrow">${AMENU?`<div class="amenu"><button id="rk-cap">Capture de l'écran</button><button id="rk-cam">Prendre une photo</button><button id="rk-gal">Choisir dans la galerie</button></div>`:""}
+    <button class="sq" id="rk-plus" aria-label="Joindre une image" aria-expanded="${AMENU}">${r.img?"📷✓":"+"}</button>
+    ${r.img?`<button id="rk-ann">Annoter</button><button id="rk-del" aria-label="Retirer l'image">Retirer</button>`:`<span class="hint">capture ou photo</span>`}
+    <button class="send" id="rk-send">Envoyer</button></div>
+  ${r.err?`<p class="err" style="margin:0">${esc(r.err)}</p>`:""}</div>`}
+
+/* compression couleur pour les images jointes (≈ 70 Ko) */
+function shrink(canvas,target){const M=900,sc=Math.min(1,M/Math.max(canvas.width,canvas.height));
+  const c=document.createElement("canvas");c.width=Math.round(canvas.width*sc);c.height=Math.round(canvas.height*sc);
+  const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality="high";x.drawImage(canvas,0,0,c.width,c.height);
+  let q=.7,u=c.toDataURL("image/jpeg",q);while(u.length*.75/1024>(target||75)&&q>.25){q-=.05;u=c.toDataURL("image/jpeg",q)}return u}
+function fileToCanvas(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext("2d").drawImage(im,0,0);URL.revokeObjectURL(u);res(c)};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("image"))};im.src=u})}
+function urlToCanvas(url){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext("2d").drawImage(im,0,0);res(c)};im.onerror=rej;im.src=url})}
+
+/* capture de l'écran de l'application (sans la fenêtre de remarque) */
+async function captureScreen(){
+  const ph=document.getElementById("phone"),w=ph.clientWidth,h=ph.clientHeight;
+  const cl=ph.cloneNode(true);cl.querySelectorAll(".rsheet,.rmkb,.toast").forEach(e=>e.remove());
+  const m0=ph.querySelector("main"),m1=cl.querySelector("main");
+  if(m0&&m1&&m0.scrollTop){m1.style.overflow="hidden";[...m1.children].forEach(c=>c.style.transform=`translateY(${-m0.scrollTop}px)`)}
+  cl.style.width=w+"px";cl.style.height=h+"px";
+  const css=[...document.styleSheets].map(s=>{try{return [...s.cssRules].map(r=>r.cssText).join("\n")}catch(e){return ""}}).join("\n");
+  const html=new XMLSerializer().serializeToString(cl);
+  const sc=Math.min(1.5,900/w);
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w*sc)}" height="${Math.round(h*sc)}" viewBox="0 0 ${w} ${h}"><foreignObject width="${w}" height="${h}"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;height:${h}px;font-family:var(--body);font-size:14px"><style>${css.replace(/<\/style/gi,"")}</style>${html}</div></foreignObject></svg>`;
+  const img=new Image();img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);await img.decode();
+  const c=document.createElement("canvas");c.width=Math.round(w*sc);c.height=Math.round(h*sc);
+  const x=c.getContext("2d");x.fillStyle=getComputedStyle(ph).backgroundColor||"#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+  return shrink(c,90);
+}
+
+/* annotation au doigt (rouge) */
+const ANN={open:false,base:null,strokes:[],cb:null};
+function openAnnot(url,cb){urlToCanvas(url).then(base=>{ANN.base=base;ANN.strokes=[];ANN.cb=cb;ANN.open=true;document.getElementById("ann").hidden=false;drawAnn()}).catch(()=>cb(url))}
+function drawAnn(){const cv=document.getElementById("acv"),b=ANN.base;cv.width=b.width;cv.height=b.height;const x=cv.getContext("2d");x.drawImage(b,0,0);
+  x.strokeStyle="#E0251B";x.lineCap="round";x.lineJoin="round";x.lineWidth=Math.max(4,b.width/110);
+  ANN.strokes.forEach(st=>{if(st.length<2){x.beginPath();x.arc(st[0][0],st[0][1],x.lineWidth/2,0,7);x.fillStyle="#E0251B";x.fill();return}
+    x.beginPath();x.moveTo(st[0][0],st[0][1]);st.slice(1).forEach(p=>x.lineTo(p[0],p[1]));x.stroke()})}
+function closeAnn(out){document.getElementById("ann").hidden=true;ANN.open=false;const cb=ANN.cb;ANN.cb=null;cb&&cb(out)}
+(function bindAnn(){const cv=document.getElementById("acv");let cur=null;
+  const pt=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+  cv.addEventListener("pointerdown",e=>{cur=[pt(e)];ANN.strokes.push(cur);cv.setPointerCapture(e.pointerId);e.preventDefault();drawAnn()});
+  cv.addEventListener("pointermove",e=>{if(!cur)return;cur.push(pt(e));drawAnn()});
+  ["pointerup","pointercancel"].forEach(t=>cv.addEventListener(t,()=>cur=null));
+  document.getElementById("a-undo").onclick=()=>{ANN.strokes.pop();drawAnn()};
+  document.getElementById("a-clear").onclick=()=>{ANN.strokes=[];drawAnn()};
+  document.getElementById("a-skip").onclick=()=>closeAnn(null);
+  document.getElementById("a-ok").onclick=()=>{drawAnn();closeAnn(ANN.strokes.length?shrink(document.getElementById("acv"),90):null)};
+})();
+function attach(url){RS.img=url;RS.err="";AMENU=false;render();openAnnot(url,out=>{if(RS&&out)RS.img=out;render()})}
+function pickRemarkImg(id){const inp=document.getElementById(id);inp.value="";
+  inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f||!RS)return;try{attach(shrink(await fileToCanvas(f),75))}catch(e){RS.err="Image illisible.";render()}};inp.click()}
+
+function bindRemarks(q){
+  if(q("rmk-b"))q("rmk-b").onclick=()=>{RS={text:"",img:null,ctx:{space,view,sheet,cur},err:""};AMENU=false;render();setTimeout(()=>{const t=q("rk-t");if(t)t.focus()},60)};
+  if(!RS)return;
+  q("rk-t").oninput=e=>{RS.text=e.target.value};
+  q("rk-x").onclick=()=>{RS=null;AMENU=false;render()};
+  q("rk-plus").onclick=()=>{AMENU=!AMENU;render()};
+  if(q("rk-cap"))q("rk-cap").onclick=async()=>{AMENU=false;render();try{attach(await captureScreen())}catch(e){RS.err="Capture impossible sur ce téléphone : utilisez « Choisir dans la galerie ».";render()}};
+  if(q("rk-cam"))q("rk-cam").onclick=()=>{AMENU=false;pickRemarkImg("cam")};
+  if(q("rk-gal"))q("rk-gal").onclick=()=>{AMENU=false;pickRemarkImg("gal")};
+  if(q("rk-ann"))q("rk-ann").onclick=()=>openAnnot(RS.img,out=>{if(RS&&out)RS.img=out;render()});
+  if(q("rk-del"))q("rk-del").onclick=()=>{RS.img=null;render()};
+  q("rk-send").onclick=()=>{const t=(RS.text||"").trim();if(!t){RS.err="Écrivez votre remarque.";return render()}
+    const id=uid("r");let pid=null;if(RS.img){pid=uid("rp");IMG[pid]=RS.img;idbPut(pid,RS.img)}
+    S.myR.push({id,ts:Date.now(),by:me,text:t,ctx:RS.ctx,img:pid});S.pendR.push(id);RS=null;AMENU=false;saveLocal();
+    toast="Remarque enregistrée, merci !";render();setTimeout(()=>{toast="";render()},1800);scheduleSync()};
+}
+
+/* ---------- espace « Remarques » : récap administrateur ---------- */
+const statusOf=id=>((S.rst[id]||RK.st[id]||{}).st)||"nouvelle";
+const rkFiltered=()=>RK.items.filter(x=>(RK.who==="all"||x.by===RK.who)&&(RK.filter==="all"||statusOf(x.id)===RK.filter));
+async function loadRecap(){
+  try{await getToken(true)}catch(e){RK.err=e.message==="login"?"Connectez-vous à Google (bandeau orange).":e.message;return render()}
+  RK.busy=true;RK.err="";render();
+  try{const items=[],st={};
+    for(const y of Object.keys(S.mine)){const id=S.mine[y].recap_remarques;if(!id)continue;const r=await dl(id);(r.remarks||[]).forEach(x=>items.push(x));Object.assign(st,r.statuses||{})}
+    for(const o of S.othR){const r=await dl(o.id);(r.remarks||[]).forEach(x=>items.push(x))}
+    for(const m of S.myR)if(!items.some(x=>x.id===m.id))items.push(Object.assign({},m,{data:m.img?(IMG[m.img]||await idbGet(m.img)):null}));
+    RK.items=items.sort((a,b)=>b.ts-a.ts);RK.st=st;RK.loaded=true;RK.at=Date.now()}
+  catch(e){RK.err=e.login?"Connectez-vous à Google (bandeau orange).":e.status===404||e.status===403?"Le fichier de remarques de "+other(me)+" n'est plus accessible : resélectionnez-le.":e.message}
+  RK.busy=false;render()}
+function rkCard(x){const big=RK.big===x.id;return `<div class="rk${big?" big":""}" style="--ac:${col(P().colors[x.by]||"sable")}">
+  <span class="rh">${disp(x.ts)} · ${nm(x.by)} · ${esc(ctxLabel(x.ctx))}</span>
+  <div class="rb">${x.data?`<button class="rph" data-rimg="${x.id}" aria-label="${big?"Réduire":"Agrandir"} l'image"><img src="${x.data}" alt="Image jointe"></button>`:""}<span>${esc(x.text)}</span></div>
+  <div class="st">${RST.map(([k,l])=>`<button data-rst="${x.id}|${k}" aria-pressed="${statusOf(x.id)===k}">${l}</button>`).join("")}</div></div>`}
+function rmkView(){
+  if(me!==ADMIN)return `<div class="empty">Espace réservé à ${ADMIN}.</div>`;
+  const all=RK.items,f=rkFiltered(),o=other(me);
+  return `<p class="sect">Récap remarques · Papa et Maman</p>
+  ${!S.othR.length?`<div class="banner"><span><b>Fichier de remarques de ${o} à sélectionner</b><br><span class="hint">Une seule fois : ${YEAR()}_${PREFIX}_recap_remarques_${ROLE(o)}. Il existe dès que ${o} a ouvert la version ${VERSION}.</span></span><button class="btn ghost" id="rk-selm">Sélectionner le fichier de remarques de ${o}</button>${selErr?`<p class="err">${esc(selErr)}</p>`:""}</div>`:""}
+  <div class="grid2"><button class="btn" id="rk-load" ${RK.busy?"disabled":""}>${RK.busy?"Chargement…":RK.loaded?"Actualiser le récap":"Charger le récap"}</button><button class="btn ghost" id="rk-exp" ${RK.loaded&&f.length?"":"disabled"}>Exporter</button></div>
+  ${RK.err?`<p class="err">${esc(RK.err)}</p>`:""}
+  ${!RK.loaded?`<p class="hint">Le récap et les images ne sont téléchargés que lorsque vous touchez « Charger le récap ». Rien n'est chargé sur le téléphone de ${o}.</p>`:`
+  <p class="hint">Chargé à ${hhmm(RK.at)} · ${all.length} remarque(s) · l'export reprend le filtre affiché</p>
+  <div class="chips">${[["all","Toutes"],["Papa","Papa"],["Maman","Maman"]].map(([k,l])=>`<button data-rw="${k}" aria-pressed="${RK.who===k}">${l} (${k==="all"?all.length:all.filter(x=>x.by===k).length})</button>`).join("")}</div>
+  <div class="chips">${[["all","Tous statuts"]].concat(RST).map(([k,l])=>`<button data-rf="${k}" aria-pressed="${RK.filter===k}">${l}${k==="all"?"":" ("+all.filter(x=>statusOf(x.id)===k).length+")"}</button>`).join("")}</div>
+  ${f.length?f.map(rkCard).join(""):`<div class="empty">Aucune remarque pour ce filtre.</div>`}
+  <label class="check"><input type="checkbox" id="rk-noimg" ${RK.noimg?"checked":""}><span>Exporter sans les images (fichier plus léger)</span></label>`}`}
+function exportRecap(){
+  const f=rkFiltered(),wl={all:"tous les auteurs",Papa:"Papa",Maman:"Maman"}[RK.who],sl=RK.filter==="all"?"tous statuts":RST.find(s=>s[0]===RK.filter)[1];
+  const cc=p=>col(P().colors[p]||"sable");
+  const rows=f.map((x,i)=>`<tr style="border-left:6px solid ${cc(x.by)}"><td>${i+1}</td><td>${disp(x.ts)}</td><td><b style="background:${cc(x.by)};padding:1px 6px;border-radius:6px">${x.by}</b></td><td>${esc(ctxLabel(x.ctx))}</td><td>${RST.find(s=>s[0]===statusOf(x.id))[1]}</td><td>${esc(x.text)}</td>${RK.noimg?"":`<td>${x.data?`<img src="${x.data}" alt="">`:""}</td>`}</tr>`).join("");
+  const html=`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Récap remarques ${PREFIX} ${todayISO()}</title>
+<style>body{font-family:Arial,sans-serif;margin:20px;color:#14262A}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px;vertical-align:top;font-size:14px}th{background:#DDE8EE;text-align:left}img{max-width:260px;display:block}</style></head><body>
+<h1>Récap des remarques – Tickets coparentalité (${PREFIX}, ${VERSION})</h1>
+<p>Exporté le ${new Date().toLocaleString("fr-BE")} par ${me} · filtre : ${wl}, ${sl} · ${f.length} remarque(s)</p>
+<table><tr><th>N°</th><th>Date</th><th>Auteur</th><th>Écran</th><th>Statut</th><th>Remarque</th>${RK.noimg?"":"<th>Image</th>"}</tr>${rows}</table></body></html>`;
+  download(new File([html],`recap_remarques_${PREFIX}_${todayISO()}.html`,{type:"text/html"}));
+  toast="Récap exporté";render();setTimeout(()=>{toast="";render()},1800)}
+function bindRemarksSpace(q,all){
+  if(space!=="remarques")return;
+  if(q("rk-selm"))q("rk-selm").onclick=()=>pickOther("remarques");
+  if(q("rk-load"))q("rk-load").onclick=()=>loadRecap();
+  if(q("rk-exp"))q("rk-exp").onclick=()=>exportRecap();
+  if(q("rk-noimg"))q("rk-noimg").onchange=e=>{RK.noimg=e.target.checked};
+  all("[data-rw]").forEach(b=>b.onclick=()=>{RK.who=b.dataset.rw;render()});
+  all("[data-rf]").forEach(b=>b.onclick=()=>{RK.filter=b.dataset.rf;render()});
+  all("[data-rimg]").forEach(b=>b.onclick=()=>{RK.big=RK.big===b.dataset.rimg?null:b.dataset.rimg;render()});
+  all("[data-rst]").forEach(b=>b.onclick=()=>{const [id,k]=b.dataset.rst.split("|");S.rst[id]={st:k,ts:Date.now()};S.rstPend=true;saveLocal();render();scheduleSync()});
+}
 
 /* ---------- premier lancement : assistant ---------- */
 let STEP="role";
