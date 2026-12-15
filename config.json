@@ -1,0 +1,7 @@
+{
+  "PROD": {
+    "id": "COLLER_ICI_ID_CLIENT",
+    "key": "COLLER_ICI_CLE_API",
+    "app": "COLLER_ICI_NUMERO_DE_PROJET"
+  }
+}

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aperçu photo · Tickets</title>
+<style>
+:root{--bg:#F4F8F8;--card:#FFFFFF;--fg:#14262A;--muted:#5A6D72;--line:#D3DFE0;--fill:#8FD8D3;--on:#0B3B3A;--ok:#1D7A57;--okbg:#DDF4EA;--accent:#F2A33A}
+@media (prefers-color-scheme: dark){:root{--bg:#0F181A;--card:#172326;--fg:#E6EFEF;--muted:#9DB0B3;--line:#2B3B3D;--fill:#5DBDB6;--on:#082423;--ok:#8EE0BF;--okbg:#15332A}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:14px}
+main{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+h1{font-size:21px;margin:4px 0 0}
+.sub{color:var(--muted);margin:0;font-size:14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+h2{font-size:16px;margin:0}
+button{font:inherit;font-weight:600;min-height:48px;border-radius:12px;border:0;background:var(--fill);color:var(--on);cursor:pointer;width:100%}
+button.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+button.warn{background:var(--accent);color:#3a2200}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hint{font-size:13px;color:var(--muted);margin:0}
+.info{font-size:14px;padding:8px 10px;border-radius:10px;background:var(--okbg);color:var(--ok)}
+#stage{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;background:#000;border-radius:10px;overflow:hidden}
+#stage canvas{display:block;width:100%;height:auto}
+#box{position:absolute;border:2px solid var(--accent);box-shadow:0 0 0 9999px rgba(0,0,0,.55)}
+.h{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:var(--accent);border:3px solid #fff}
+.h.tl{left:0;top:0}.h.tr{left:100%;top:0}.h.bl{left:0;top:100%}.h.br{left:100%;top:100%}
+#zoomwrap{overflow:auto;max-height:70vh;border-radius:10px;border:1px solid var(--line);background:#fff}
+#zoomwrap img{display:block;width:100%}
+#zoomwrap.big img{width:220%}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>Aperçu photo d'un ticket</h1>
+    <p class="sub">Essai du rognage et de l'allègement (60 Ko, ou 120 Ko si illisible). Tout reste sur ce téléphone : rien n'est envoyé.</p>
+  </div>
+
+  <section id="s-take">
+    <h2>1. Photo</h2>
+    <div class="row">
+      <button id="b-cam">Prendre une photo</button>
+      <button id="b-gal" class="ghost">Choisir dans la galerie</button>
+    </div>
+    <input id="f-cam" type="file" accept="image/*" capture="environment" hidden>
+    <input id="f-gal" type="file" accept="image/*" hidden>
+    <p class="hint">Conseil : approche-toi, le ticket doit remplir l'écran.</p>
+  </section>
+
+  <section id="s-crop" hidden>
+    <h2>2. Rogner</h2>
+    <p class="hint">Tire les 4 ronds orange sur les bords du ticket. Glisse au centre du cadre pour le déplacer.</p>
+    <div id="stage"><canvas id="cv"></canvas><div id="box"><div class="h tl" data-h="tl"></div><div class="h tr" data-h="tr"></div><div class="h bl" data-h="bl"></div><div class="h br" data-h="br"></div></div></div>
+    <div class="row">
+      <button id="b-rot" class="ghost">Pivoter ↻</button>
+      <button id="b-all" class="ghost">Toute l'image</button>
+    </div>
+    <button id="b-crop">Valider le cadrage</button>
+  </section>
+
+  <section id="s-res" hidden>
+    <h2>3. Résultat</h2>
+    <div class="info" id="info"></div>
+    <div id="zoomwrap"><img id="out" alt="Photo allégée"></div>
+    <div class="row">
+      <button id="b-zoom" class="ghost">Agrandir</button>
+      <button id="b-recrop" class="ghost">Recadrer</button>
+    </div>
+    <button id="b-hq" class="warn">Illisible ? Améliorer la lisibilité (≈ 120 Ko)</button>
+    <button id="b-lq" class="ghost" hidden>Revenir à la version légère (≈ 60 Ko)</button>
+    <button id="b-new">Valider et recommencer avec une autre photo</button>
+  </section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+let src=null, rot=0, view=null, crop={x:.08,y:.08,w:.84,h:.84}, level=60, origKb=0;
+const LEVELS={60:{max:900,q:.5,target:62},120:{max:1300,q:.65,target:125}};
+
+$("b-cam").onclick=()=>{$("f-cam").value="";$("f-cam").click()};
+$("b-gal").onclick=()=>{$("f-gal").value="";$("f-gal").click()};
+$("f-cam").onchange=e=>load(e.target.files[0]);
+$("f-gal").onchange=e=>load(e.target.files[0]);
+
+function load(file){
+  if(!file)return; origKb=Math.round(file.size/1024);
+  const u=URL.createObjectURL(file), im=new Image();
+  im.onload=()=>{src=im;rot=0;crop={x:.08,y:.08,w:.84,h:.84};drawView();show("crop")};
+  im.onerror=()=>alert("Cette photo n'a pas pu être lue.");
+  im.src=u;
+}
+function show(s){$("s-crop").hidden=s!=="crop";$("s-res").hidden=s!=="res";if(s!=="res")$("s-res").hidden=true;
+  (s==="crop"?$("s-crop"):$("s-res")).scrollIntoView({behavior:"smooth",block:"start"})}
+
+/* image pivotée en pleine résolution */
+function rotated(){
+  const sw=src.naturalWidth, sh=src.naturalHeight, c=document.createElement("canvas");
+  const r=rot%2===1; c.width=r?sh:sw; c.height=r?sw:sh;
+  const x=c.getContext("2d"); x.translate(c.width/2,c.height/2); x.rotate(rot*Math.PI/2); x.drawImage(src,-sw/2,-sh/2); return c;
+}
+function drawView(){
+  view=rotated(); const cv=$("cv"), M=1000, sc=Math.min(1,M/Math.max(view.width,view.height));
+  cv.width=Math.round(view.width*sc); cv.height=Math.round(view.height*sc);
+  cv.getContext("2d").drawImage(view,0,0,cv.width,cv.height); placeBox();
+}
+function placeBox(){const b=$("box");b.style.left=crop.x*100+"%";b.style.top=crop.y*100+"%";b.style.width=crop.w*100+"%";b.style.height=crop.h*100+"%"}
+$("b-rot").onclick=()=>{rot=(rot+1)%4;crop={x:.08,y:.08,w:.84,h:.84};drawView()};
+$("b-all").onclick=()=>{crop={x:0,y:0,w:1,h:1};placeBox()};
+
+/* déplacement des poignées */
+let drag=null;
+$("stage").addEventListener("pointerdown",e=>{
+  const r=$("stage").getBoundingClientRect(), px=(e.clientX-r.left)/r.width, py=(e.clientY-r.top)/r.height;
+  const hd=e.target.dataset&&e.target.dataset.h;
+  if(hd)drag={h:hd};
+  else if(px>crop.x&&px<crop.x+crop.w&&py>crop.y&&py<crop.y+crop.h)drag={h:"move",dx:px-crop.x,dy:py-crop.y};
+  else return;
+  $("stage").setPointerCapture(e.pointerId);e.preventDefault();
+});
+$("stage").addEventListener("pointermove",e=>{
+  if(!drag)return; const r=$("stage").getBoundingClientRect();
+  const px=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)), py=Math.min(1,Math.max(0,(e.clientY-r.top)/r.height)), m=.05;
+  let x1=crop.x,y1=crop.y,x2=crop.x+crop.w,y2=crop.y+crop.h;
+  if(drag.h==="move"){const w=crop.w,h=crop.h;x1=Math.min(1-w,Math.max(0,px-drag.dx));y1=Math.min(1-h,Math.max(0,py-drag.dy));x2=x1+w;y2=y1+h}
+  else{
+    if(drag.h.includes("l"))x1=Math.min(px,x2-m); if(drag.h.includes("r"))x2=Math.max(px,x1+m);
+    if(drag.h.includes("t"))y1=Math.min(py,y2-m); if(drag.h.includes("b"))y2=Math.max(py,y1+m);
+  }
+  crop={x:x1,y:y1,w:x2-x1,h:y2-y1};placeBox();
+});
+["pointerup","pointercancel"].forEach(t=>$("stage").addEventListener(t,()=>drag=null));
+
+/* allègement : noir et blanc, contraste, JPEG au poids visé */
+function compress(lv){
+  const L=LEVELS[lv], sx=Math.round(crop.x*view.width), sy=Math.round(crop.y*view.height), sw=Math.round(crop.w*view.width), sh=Math.round(crop.h*view.height);
+  const sc=Math.min(1,L.max/Math.max(sw,sh)), w=Math.round(sw*sc), h=Math.round(sh*sc);
+  const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");
+  x.fillStyle="#fff";x.fillRect(0,0,w,h);x.imageSmoothingQuality="high";x.drawImage(view,sx,sy,sw,sh,0,0,w,h);
+  const d=x.getImageData(0,0,w,h),a=d.data;
+  for(let i=0;i<a.length;i+=4){let v=.299*a[i]+.587*a[i+1]+.114*a[i+2];v=(v-128)*1.3+145;v=v<0?0:v>255?255:v;a[i]=a[i+1]=a[i+2]=v}
+  x.putImageData(d,0,0);
+  let q=L.q,url=c.toDataURL("image/jpeg",q);
+  while(url.length*.75/1024>L.target*1.1&&q>.2){q-=.05;url=c.toDataURL("image/jpeg",q)}
+  return {url,kb:Math.round(url.length*.75/1024),w,h};
+}
+function render(){
+  const t0=performance.now(), r=compress(level), ms=Math.round(performance.now()-t0);
+  $("out").src=r.url;
+  $("info").textContent=`Photo d'origine : ${origKb} Ko → version ${level===60?"légère":"renforcée"} : ${r.kb} Ko (${r.w} × ${r.h} px, calculée en ${ms} ms)`;
+  $("b-hq").hidden=level!==60;$("b-lq").hidden=level===60;
+}
+$("b-crop").onclick=()=>{level=60;render();show("res")};
+$("b-hq").onclick=()=>{level=120;render()};
+$("b-lq").onclick=()=>{level=60;render()};
+$("b-recrop").onclick=()=>show("crop");
+$("b-zoom").onclick=()=>{const z=$("zoomwrap").classList.toggle("big");$("b-zoom").textContent=z?"Réduire":"Agrandir"};
+$("b-new").onclick=()=>{src=null;$("s-crop").hidden=true;$("s-res").hidden=true;$("zoomwrap").classList.remove("big");$("b-zoom").textContent="Agrandir";window.scrollTo({top:0,behavior:"smooth"})};
+</script>
+</body>
+</html>
