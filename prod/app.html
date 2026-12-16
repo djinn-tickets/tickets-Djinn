@@ -1077,6 +1077,8 @@ function rebuild(){
 
 /* ---------- connexion Google ---------- */
 function gisReady(){return window.google&&google.accounts&&google.accounts.oauth2}
+const ALLOW=["e47c490b38a94adab0101fa3bf09a3f46ab3c72fe9762d8fd9ee3f3f1cb1c459","cd13878a25b8e4fa63534da03a3b9bed234fa6e40586553615cc8d194b5e04a0"];
+async function allowed(m){if(!m)return false;try{const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(m.trim().toLowerCase()));return ALLOW.includes([...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join(""))}catch(e){return false}}
 function getToken(interactive){return new Promise((res,rej)=>{
   if(tokOK())return res(TOK.t);
   if(!interactive)return rej(new Error("login"));
@@ -1086,6 +1088,7 @@ function getToken(interactive){return new Promise((res,rej)=>{
     callback:async r=>{if(r.error)return rej(new Error("Connexion refusée ("+r.error+")"));
       TOK={t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000};try{localStorage.setItem(TOKKEY,JSON.stringify(TOK))}catch(e){}
       if(!S.email){try{const u=await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+TOK.t}}).then(x=>x.json());S.email=u.email||""}catch(e){}}
+      if(MODE==="PROD"&&!(await allowed(S.email))){const em=S.email;TOK=null;S.email="";try{localStorage.removeItem(TOKKEY)}catch(e){}try{google.accounts.oauth2.revoke(r.access_token,()=>{})}catch(e){}return rej(new Error("Accès réservé : le compte "+(em||"Google")+" n'est pas autorisé à utiliser cette application. Choisissez votre compte personnel."))}
       res(TOK.t)},
     error_callback:e=>rej(new Error("Fenêtre Google fermée ou bloquée ("+(e.type||"erreur")+")"))});
   tokenClient.requestAccessToken({prompt:S.email?"":"consent"});
